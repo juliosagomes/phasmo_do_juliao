@@ -2,7 +2,8 @@
 import { BAL } from '../config.js';
 import { canHear, ROOMS, ROOM_LABELS, normalizeName, CAUSES } from '../../../shared/game-defs.js';
 import {
-  roomAt, randomPointInRoom, waypointsTo, doorsOfRoom, DOORS, OBJECTS, SWITCHES, CLOSET, SPAWNS, EYE_H,
+  roomAt, randomPointInRoom, waypointsTo, pathLength, doorsOfRoom, DOORS, OBJECTS, SWITCHES, CLOSET_BY_ID,
+  SPAWNS, EYE_H,
 } from '../world/rooms.js';
 import { evaluateResponse, huntCheck } from '../ghost/engine.js';
 import { GhostBrain } from '../ghost/brain.js';
@@ -23,19 +24,24 @@ export class HostGame {
     roster.forEach((r, i) => {
       const [x, z] = SPAWNS[i % SPAWNS.length];
       this.players.set(r.id, {
-        id: r.id, name: r.name, pos: [x, EYE_H, z], yaw: Math.PI / 2, room: 'fora',
+        id: r.id, name: r.name, pos: [x, EYE_H, z], yaw: Math.PI / 2, pitch: 0, room: 'fora',
         flash: false, hidden: false, alive: true, sanity: 100, mic: 0,
       });
     });
 
     this.lights = Object.fromEntries(ROOMS.map((r) => [r, false]));
-    this.doors = Object.fromEntries(DOORS.map((d) => [d.id, { open: d.id !== 'frente', locked: false }]));
-    const startRoom = pick(['quarto', 'cozinha', 'corredor']);
+    // portas com folha: as de fora começam fechadas; as de dentro, quase todas abertas
+    this.doors = Object.fromEntries(
+      DOORS.filter((d) => !d.arch).map((d) => [d.id, { open: !d.outer && Math.random() < 0.75, locked: false }])
+    );
+    this.slamRooms = ROOMS.filter((r) => doorsOfRoom(r).some((d) => !d.arch));
+    const startRoom = pick(['quarto', 'quartinho', 'banheiro', 'escritorio', 'cozinha', 'jantar', 'sala']);
     const [gx, gz] = randomPointInRoom(startRoom);
     this.ghost = {
       room: startRoom, x: gx, z: gz, raiva: 10,
-      hunting: false, huntUntil: 0, lastHuntEnd: -1e9, targetId: null,
+      hunting: false, huntUntil: 0, lastHuntEnd: -1e9, targetId: null, appearUntil: 0,
     };
+    this.nextLightning = nowS() + 20 + Math.random() * 30;
     this.cold = Object.fromEntries(ROOMS.map((r) => [r, 0])); // até quando o cômodo está gelado
     this.objects = Object.fromEntries(OBJECTS.map((o) => [o.id, { room: o.room, pos: o.pos.slice() }]));
     this.journal = { nome: '', causa: '', por: '' };
@@ -95,6 +101,11 @@ export class HostGame {
   hitRoom(room, amt) {
     for (const p of this.alivePlayers()) if (p.room === room) p.sanity = clamp(p.sanity - amt, 0, 100);
   }
+  // O fantasma ouve quem está no cômodo dele ou num vizinho, desde que não esteja longe demais.
+  ghostHears(p) {
+    if (!p || p.room === 'fora' || !canHear(this.ghost.room, p.room)) return false;
+    return p.room === this.ghost.room || Math.hypot(p.pos[0] - this.ghost.x, p.pos[2] - this.ghost.z) <= BAL.hearMaxDist;
+  }
   hitPlayer(id, amt) {
     const p = this.players.get(id);
     if (p?.alive) p.sanity = clamp(p.sanity - amt, 0, 100);
@@ -105,7 +116,7 @@ export class HostGame {
     return {
       now: nowS(), gameStart: this.start, raiva: this.ghost.raiva, avgSanity: this.avgSanity(),
       hunting: this.ghost.hunting, lastHuntEnd: this.ghost.lastHuntEnd, cooldownUntil: this.cooldownUntil,
-      ghostRoom: this.ghost.room, lights: this.lights,
+      ghostRoom: this.ghost.room, lights: this.lights, slamRooms: this.slamRooms,
       players: [...this.players.values()].map((p) => ({ id: p.id, name: p.name, alive: p.alive, room: p.room })),
       objectsInRoom, bal: BAL,
     };
@@ -136,7 +147,7 @@ export class HostGame {
       luzes: { ...this.lights },
       jogadores: [...this.players.values()].map((p) => ({
         nome: p.name, comodo: p.room, sanidade: Math.round(p.sanity), vivo: p.alive,
-        escondido: p.hidden, lanterna: p.flash, ouve: canHear(this.ghost.room, p.room),
+        escondido: !!p.hidden, lanterna: p.flash, ouve: this.ghostHears(p),
       })),
       eventos: this.events.map((e) => `há ${Math.round(now - e.at)}s: ${e.text}`),
     };
@@ -151,6 +162,7 @@ export class HostGame {
         if (!Array.isArray(msg.p) || msg.p.length !== 3) return;
         p.pos = msg.p.map(Number);
         p.yaw = Number(msg.yaw) || 0;
+        p.pitch = clamp(Number(msg.pitch) || 0, -1.6, 1.6);
         p.flash = !!msg.flash;
         p.mic = clamp(Number(msg.mic) || 0, 0, 1);
         const room = roomAt(p.pos[0], p.pos[2]);
@@ -159,9 +171,11 @@ export class HostGame {
           else if (p.room === 'fora') this.event(`${p.name} entrou na casa`);
         }
         p.room = room;
-        if (!!msg.hidden !== p.hidden) {
-          p.hidden = !!msg.hidden;
-          this.event(`${p.name} ${p.hidden ? 'se escondeu no armário' : 'saiu do armário'}`);
+        const hid = msg.hidden in CLOSET_BY_ID ? msg.hidden : false;
+        if (hid !== p.hidden) {
+          const c = CLOSET_BY_ID[hid || p.hidden];
+          p.hidden = hid;
+          this.event(`${p.name} ${hid ? 'se escondeu' : 'saiu'} (${c.label}, ${ROOM_LABELS[c.room]})`);
         }
         break;
       }
@@ -190,7 +204,7 @@ export class HostGame {
 
   onSpeech(p, text, loud) {
     if (!text || !p.alive) return;
-    const heard = p.room !== 'fora' && canHear(this.ghost.room, p.room);
+    const heard = this.ghostHears(p);
     const alto = loud >= BAL.loudThreshold;
     this.debug.falasOuvidas.push(`${heard ? '👂' : '·'} ${p.name}${alto ? ' (alto)' : ''}: ${text}`);
     if (this.debug.falasOuvidas.length > 8) this.debug.falasOuvidas.shift();
@@ -271,7 +285,7 @@ export class HostGame {
         this.brain.said(ev.fala, this.players.get(whisperTarget)?.name);
       } else {
         this.net.broadcast({ t: 'ghostSpeak', text: ev.fala, x: g.x, z: g.z, whisper: false, genero: this.ficha.genero });
-        for (const p of this.alivePlayers()) if (canHear(g.room, p.room)) this.hitPlayer(p.id, BAL.sanityVoiceHit);
+        for (const p of this.alivePlayers()) if (this.ghostHears(p)) this.hitPlayer(p.id, BAL.sanityVoiceHit);
         this.brain.said(ev.fala);
       }
     }
@@ -296,6 +310,7 @@ export class HostGame {
     switch (a.tipo) {
       case 'mover': {
         g.room = a.alvo;
+        g.appearUntil = 0;
         [g.x, g.z] = randomPointInRoom(a.alvo);
         this.fx({ kind: 'sfx', name: 'steps', x: g.x, z: g.z });
         this.event(`você foi para: ${ROOM_LABELS[a.alvo]}`);
@@ -313,8 +328,9 @@ export class HostGame {
         this.event(`você fez a lanterna de ${a.alvo} falhar`);
         break;
       case 'bater_porta': {
-        const doors = doorsOfRoom(a.alvo).filter((d) => d.id !== 'frente' || !this.doors.frente.open);
-        const d = doors.find((x) => this.doors[x.id].open) || pick(doors.length ? doors : doorsOfRoom(a.alvo));
+        const doors = doorsOfRoom(a.alvo).filter((d) => !d.arch);
+        if (!doors.length) break;
+        const d = pick(doors.filter((x) => this.doors[x.id].open)) || pick(doors);
         this.doors[d.id].open = false;
         this.fx({ kind: 'slam', door: d.id, x: d.x, z: d.z });
         for (const r of d.rooms) this.hitRoom(r, BAL.sanityEventHit);
@@ -347,6 +363,30 @@ export class HostGame {
         this.hitRoom(a.alvo, 1);
         this.event(`você gelou o cômodo: ${ROOM_LABELS[a.alvo]}`);
         break;
+      case 'aparecer': {
+        // surge a uns 2 m de alguém no cômodo (se houver), por poucos segundos
+        const here = this.alivePlayers().filter((p) => p.room === g.room && !p.hidden);
+        let [x, z] = randomPointInRoom(g.room, 0.6);
+        if (here.length) {
+          const p = pick(here);
+          const ang = Math.random() * Math.PI * 2;
+          for (let i = 0; i < 8; i++) {
+            const tx = p.pos[0] + Math.cos(ang + i) * 2.2;
+            const tz = p.pos[2] + Math.sin(ang + i) * 2.2;
+            if (roomAt(tx, tz) === g.room) {
+              [x, z] = [tx, tz];
+              break;
+            }
+          }
+        }
+        g.x = x;
+        g.z = z;
+        g.appearUntil = nowS() + BAL.appearSecs;
+        this.fx({ kind: 'appear', x, z });
+        this.hitRoom(g.room, BAL.sanityAppearHit);
+        this.event(`você apareceu para quem estava em: ${ROOM_LABELS[g.room]}`);
+        break;
+      }
       case 'iniciar_cacada':
         this.startHunt();
         break;
@@ -364,6 +404,8 @@ export class HostGame {
     [g.x, g.z] = randomPointInRoom(g.room);
     for (const d of Object.values(this.doors)) d.locked = true;
     this.doors.frente.open = false;
+    this.doors.fundos.open = false;
+    g.appearUntil = 0;
     this.fx({ kind: 'huntStart', x: g.x, z: g.z });
     this.event('você começou uma caçada');
     this.log('CAÇADA começou');
@@ -375,7 +417,7 @@ export class HostGame {
     g.lastHuntEnd = nowS();
     g.raiva = clamp(g.raiva + BAL.huntRaivaAfter, 0, 100);
     const r = roomAt(g.x, g.z);
-    g.room = r === 'fora' ? 'sala' : r;
+    g.room = r === 'fora' ? 'entrada' : r;
     for (const d of Object.values(this.doors)) d.locked = false;
     this.fx({ kind: 'huntEnd' });
     this.event(`a caçada terminou (${reason})`);
@@ -393,8 +435,9 @@ export class HostGame {
     let bestD = Infinity;
     for (const p of this.alivePlayers()) {
       if (p.room === 'fora') continue;
-      const d = Math.hypot(p.pos[0] - g.x, p.pos[2] - g.z);
-      if (p.hidden && !(p.mic >= BAL.loudThreshold && d < BAL.hiddenFoundLoudDist)) continue;
+      const straight = Math.hypot(p.pos[0] - g.x, p.pos[2] - g.z);
+      if (p.hidden && !(p.mic >= BAL.loudThreshold && straight < BAL.hiddenFoundLoudDist)) continue;
+      const d = pathLength(g.x, g.z, p.pos[0], p.pos[2]);
       if (d < bestD) {
         bestD = d;
         best = p;
@@ -411,8 +454,9 @@ export class HostGame {
       this.moveGhostToward(g.wander[0], g.wander[1], BAL.huntSpeed * 0.7 * dt);
       return;
     }
-    const tx = best.hidden ? CLOSET.front[0] : best.pos[0];
-    const tz = best.hidden ? CLOSET.front[1] : best.pos[2];
+    const closet = best.hidden ? CLOSET_BY_ID[best.hidden] : null;
+    const tx = closet ? closet.front[0] : best.pos[0];
+    const tz = closet ? closet.front[1] : best.pos[2];
     const speed = roomAt(g.x, g.z) === best.room ? BAL.huntSpeedClose : BAL.huntSpeed;
     this.moveGhostToward(tx, tz, speed * dt);
     const dist = best.hidden ? Math.hypot(tx - g.x, tz - g.z) : Math.hypot(best.pos[0] - g.x, best.pos[2] - g.z);
@@ -482,6 +526,12 @@ export class HostGame {
     if (g.hunting) this.huntStep(dt);
     else this.brain.update();
 
+    // relâmpago de vez em quando (todo mundo vê ao mesmo tempo)
+    if (now > this.nextLightning) {
+      this.nextLightning = now + BAL.lightningMinSecs + Math.random() * (BAL.lightningMaxSecs - BAL.lightningMinSecs);
+      this.fx({ kind: 'lightning', strength: 0.6 + Math.random() * 0.4, delay: 0.6 + Math.random() * 2.2 });
+    }
+
     for (const p of this.alivePlayers()) {
       if (p.room === 'fora') continue;
       let drain = 0;
@@ -503,12 +553,12 @@ export class HostGame {
       t: 'snap',
       time: Math.round(this.elapsed()),
       players: [...this.players.values()].map((p) => ({
-        id: p.id, name: p.name, pos: p.pos, yaw: p.yaw, room: p.room,
+        id: p.id, name: p.name, pos: p.pos, yaw: p.yaw, pitch: p.pitch, room: p.room,
         flash: p.flash, hidden: p.hidden, alive: p.alive, sanity: Math.round(p.sanity),
       })),
       lights: this.lights,
       doors: this.doors,
-      ghost: { visible: g.hunting, x: g.x, z: g.z, hunting: g.hunting },
+      ghost: { visible: g.hunting || nowS() < g.appearUntil, x: g.x, z: g.z, hunting: g.hunting },
       temps: this.temps(),
       dbg: {
         raiva: Math.round(g.raiva),

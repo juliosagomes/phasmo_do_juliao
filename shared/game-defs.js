@@ -1,22 +1,37 @@
 // Definições usadas pelo cliente e pelo Worker.
 // Mexa aqui com cuidado: o prompt do fantasma e o motor dependem destes nomes.
 
-export const ROOMS = ['sala', 'cozinha', 'quarto', 'corredor'];
+// Cômodos da casa. O id é o que a LLM usa como alvo; o rótulo é o que os jogadores veem.
+export const ROOMS = [
+  'quarto', 'quartinho', 'banheiro', 'escritorio', 'corredor',
+  'entrada', 'sala', 'jantar', 'cozinha',
+];
 
 export const ROOM_LABELS = {
-  sala: 'Sala',
-  cozinha: 'Cozinha',
-  quarto: 'Quarto',
+  quarto: 'Quarto do casal',
+  quartinho: 'Quarto das crianças',
+  banheiro: 'Banheiro',
+  escritorio: 'Escritório',
   corredor: 'Corredor',
-  fora: 'Van (fora da casa)',
+  entrada: 'Hall de entrada',
+  sala: 'Sala de estar',
+  jantar: 'Sala de jantar',
+  cozinha: 'Cozinha',
+  fora: 'Lado de fora',
 };
 
-// Quem é vizinho de quem (portas internas). O fantasma ouve o próprio cômodo e os vizinhos.
+// Quem é vizinho de quem (portas e passagens internas). O fantasma ouve o próprio cômodo e os
+// vizinhos. Tem que bater com as portas de client/src/world/rooms.js (há teste para isso).
 export const ADJACENCY = {
-  sala: ['corredor'],
-  cozinha: ['corredor'],
   quarto: ['corredor'],
-  corredor: ['sala', 'cozinha', 'quarto'],
+  quartinho: ['corredor'],
+  banheiro: ['corredor'],
+  escritorio: ['corredor'],
+  corredor: ['quarto', 'quartinho', 'banheiro', 'escritorio', 'entrada', 'cozinha', 'jantar'],
+  entrada: ['corredor', 'sala'],
+  sala: ['entrada', 'jantar'],
+  jantar: ['corredor', 'cozinha', 'sala'],
+  cozinha: ['corredor', 'jantar'],
 };
 
 export function canHear(ghostRoom, playerRoom) {
@@ -33,6 +48,7 @@ export const ACTION_TYPES = {
   jogar_objeto: 'comodo',
   sussurrar: 'jogador',
   tocar_temperatura: 'comodo',
+  aparecer: null,
   iniciar_cacada: null,
   nada: null,
 };

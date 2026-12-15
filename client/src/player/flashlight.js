@@ -4,11 +4,11 @@ import * as THREE from 'three';
 export function createFlashlight(camera, scene) {
   const light = new THREE.SpotLight(0xfff1d6, 0, 16, 0.42, 0.45, 1.3);
   light.castShadow = true;
-  light.shadow.mapSize.set(512, 512);
+  light.shadow.mapSize.set(1024, 1024);
   light.shadow.camera.near = 0.1;
   light.shadow.camera.far = 16;
   light.shadow.bias = -0.002;
-  light.position.set(0.18, -0.18, 0.05);
+  light.position.set(0.17, -0.18, -0.52); // na ponta da lanterna da mão, para não estourar a própria mão
   const target = new THREE.Object3D();
   target.position.set(0.05, -0.1, -3);
   camera.add(light);

@@ -4,7 +4,11 @@ canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 [hidden] { display: none !important; }
 
 .screen { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.72); z-index: 20; }
-#lobby { background: radial-gradient(circle at 50% 40%, #1a1410 0%, #000 70%); }
+canvas#lobby-bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 19; }
+#lobby { background: radial-gradient(ellipse at 65% 45%, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0.85) 100%); justify-items: start; padding-left: max(5vw, 16px); }
+#lobby .panel { background: rgba(10, 8, 7, 0.82); backdrop-filter: blur(3px); }
+#lobby .panel h1 { font-size: 36px; text-shadow: 0 0 18px rgba(255, 200, 140, 0.15); }
+@media (max-width: 700px) { #lobby { justify-items: center; padding-left: 0; } }
 .panel { width: min(420px, 92vw); padding: 28px; background: rgba(14, 11, 9, 0.92); border: 1px solid #3a2e24; box-shadow: 0 0 60px #000; }
 .panel h1 { margin: 0; font-size: 34px; letter-spacing: 1px; color: #e9dcc4; }
 .panel h2 { margin-top: 0; }
@@ -56,3 +60,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 #go-body p { line-height: 1.5; }
 .ok { color: #9fd49f; }
 .nok { color: #d49f9f; }
+
+#stamina { position: absolute; left: 50%; top: calc(50% + 46px); width: 70px; height: 3px; margin-left: -35px; background: rgba(255,255,255,0.08); opacity: 0; transition: opacity 0.4s; }
+#stamina-fill { height: 100%; width: 100%; background: rgba(230,220,190,0.7); }
+#map { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; align-content: center; gap: 6px; background: rgba(0,0,0,0.55); pointer-events: none; }
+#map canvas { max-width: 92vw; max-height: 80vh; border: 1px solid #5a4838; box-shadow: 0 0 40px #000; }

@@ -8,6 +8,7 @@ export function createHud() {
     hint: $('hint'), subtitle: $('subtitle'), myLine: $('my-line'), micState: $('mic-state'),
     micFill: $('mic-fill'), toasts: $('toasts'), typeBox: $('type-box'), vignette: $('vignette'),
     closet: $('closet-view'), frost: $('frost'), red: $('flash-red'),
+    stamina: $('stamina'), staminaFill: $('stamina-fill'),
   };
   let subTimer = null;
   let lineTimer = null;
@@ -29,6 +30,10 @@ export function createHud() {
       el.sanityFill.style.background = v < 40 ? '#a24a3a' : '#b9a27a';
       el.sanityNum.textContent = Math.round(v);
       el.vignette.style.opacity = String(0.45 + (1 - v / 100) * 0.5);
+    },
+    setStamina(v) {
+      el.stamina.style.opacity = v < 0.99 ? '1' : '0';
+      el.staminaFill.style.width = `${Math.round(v * 100)}%`;
     },
     setHint(text) {
       el.hint.textContent = text || '';

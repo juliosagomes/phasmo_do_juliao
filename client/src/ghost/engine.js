@@ -2,16 +2,27 @@
 // Funções puras: recebem o contexto e devolvem o que foi aceito e o que foi recusado (com motivo).
 
 import {
-  ACTION_TYPES, ROOMS, MAX_ACTIONS, MAX_FALA_WORDS,
+  ACTION_TYPES, ROOMS, ROOM_LABELS, MAX_ACTIONS, MAX_FALA_WORDS,
   RAIVA_DELTA_MIN, RAIVA_DELTA_MAX, canHear,
 } from '../../../shared/game-defs.js';
 
 const strip = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
+// Nomes que a LLM pode usar para cada cômodo: o id, o rótulo e o rótulo sem "sala de"/"quarto do".
+const ROOM_NAMES = ROOMS.flatMap((r) => {
+  const label = strip(ROOM_LABELS[r]);
+  return [...new Set([r, label, label.replace(/^(sala|quarto) d[aeo]s? /, '')])].map((n) => [n, r]);
+}).concat([['hall', 'entrada'], ['casal', 'quarto'], ['criancas', 'quartinho'], ['estar', 'sala']]).sort((a, b) => b[0].length - a[0].length);
+
 export function matchRoom(alvo) {
-  const a = strip(alvo);
+  const a = strip(alvo).replace(/_/g, ' ');
   if (!a) return null;
-  return ROOMS.find((r) => a === r || a.includes(r)) || null;
+  if (ROOMS.includes(a)) return a;
+  const exact = ROOM_NAMES.find(([n]) => n === a);
+  if (exact) return exact[1];
+  // o nome mais comprido contido no texto ganha ("sala de jantar" é jantar, não sala)
+  const hit = ROOM_NAMES.find(([n]) => n.length >= 4 && a.includes(n));
+  return hit ? hit[1] : null;
 }
 
 export function matchPlayer(alvo, players) {
@@ -106,6 +117,7 @@ export function evaluateResponse(resp, ctx) {
         if (r !== room && !canHear(room, r)) { reject('cômodo longe do fantasma'); continue; }
         if (tipo === 'apagar_luz' && !ctx.lights[r]) { reject('a luz já está apagada'); continue; }
         if (tipo === 'jogar_objeto' && !(ctx.objectsInRoom[r] > 0)) { reject('nenhum objeto nesse cômodo'); continue; }
+        if (tipo === 'bater_porta' && ctx.slamRooms && !ctx.slamRooms.includes(r)) { reject('esse cômodo não tem porta'); continue; }
         accepted = { tipo, alvo: r };
       }
     } else if (kind === 'jogador') {
@@ -114,6 +126,8 @@ export function evaluateResponse(resp, ctx) {
       if (!p.alive) { reject('jogador morto'); continue; }
       if (!canHear(room, p.room)) { reject('jogador longe do fantasma'); continue; }
       accepted = { tipo, alvo: p.name, targetId: p.id };
+    } else if (tipo === 'aparecer') {
+      accepted = { tipo, alvo: null, room };
     } else if (tipo === 'iniciar_cacada') {
       const h = huntCheck({ ...ctx, raiva: raivaAfter });
       if (!h.ok) { reject(h.motivo); continue; }

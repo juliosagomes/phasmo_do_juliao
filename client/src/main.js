@@ -4,11 +4,13 @@ import { createFicha, workerHealth } from './ghost/brain.js';
 import { HostGame } from './game/host.js';
 import { ClientGame } from './game/client.js';
 import { initAudio } from './audio/ambience.js';
+import { createLobbyBackdrop } from './ui/lobby-bg.js';
 
 const $ = (id) => document.getElementById(id);
 const nameIn = $('in-name');
 const codeIn = $('in-code');
 const errEl = $('lobby-error');
+const backdrop = createLobbyBackdrop();
 
 nameIn.value = localStorage.getItem('phasmo-nome') || '';
 codeIn.addEventListener('input', () => (codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z]/g, '')));
@@ -42,9 +44,10 @@ function renderPlayers(list) {
   $('player-list').innerHTML = list.map((p) => `<li>${p.name.replace(/</g, '&lt;')}${p.id === HOST_ID ? ' (host)' : ''}</li>`).join('');
 }
 
-function startGame(net, roster, name, host) {
+function startGame(net, roster, name, host, look) {
   $('lobby').hidden = true;
-  window.game = new ClientGame({ net, roster, myName: name, host });
+  backdrop.dispose();
+  window.game = new ClientGame({ net, roster, myName: name, host, look });
 }
 
 // ---------- host ----------
@@ -96,8 +99,10 @@ $('btn-create').onclick = async () => {
         const r = list();
         const host = new HostGame(net, r, ficha);
         window.hostGame = host;
-        net.broadcast({ t: 'start', roster: r });
-        startGame(net, r, name, host);
+        // aparência do fantasma (criança, mulher...) para todo mundo desenhar igual
+        const look = { genero: ficha.genero, idade: ficha.idade };
+        net.broadcast({ t: 'start', roster: r, look });
+        startGame(net, r, name, host, look);
       } catch (e) {
         setError(`Não consegui invocar o fantasma: ${e.message}`);
         $('btn-start').disabled = false;
@@ -134,7 +139,7 @@ $('btn-join').onclick = async () => {
         $('lobby-wait').hidden = true;
       } else if (msg.t === 'start' && !started) {
         started = true;
-        startGame(net, msg.roster, name, null);
+        startGame(net, msg.roster, name, null, msg.look || {});
       }
     });
     net.onLost(() => {

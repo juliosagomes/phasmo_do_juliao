@@ -4,9 +4,9 @@ export const WORKER_URL = (import.meta.env?.VITE_WORKER_URL || 'http://localhost
 // Números de balanceamento. Mexa à vontade.
 export const BAL = {
   // Movimento
-  walkSpeed: 2.2,
-  sprintSpeed: 3.6,
-  staminaSecs: 3,
+  walkSpeed: 2.3,
+  sprintSpeed: 3.8,
+  staminaSecs: 4,
 
   // Sanidade (pontos por segundo e por evento)
   sanityDarkDrain: 0.12, // cômodo com luz apagada
@@ -15,6 +15,7 @@ export const BAL = {
   sanityEventHit: 4, // evento do fantasma no seu cômodo
   sanityWhisperHit: 7, // sussurro no seu ouvido
   sanityVoiceHit: 2, // ouvir a voz do fantasma por perto
+  sanityAppearHit: 6, // ver o fantasma aparecer no seu cômodo
 
   // Fantasma
   thinkTickSecs: 25, // chamada "de silêncio" se nada aconteceu
@@ -23,6 +24,8 @@ export const BAL = {
   loudThreshold: 0.22, // volume do mic (0..1) a partir do qual conta como grito
   loudAngerSameRoom: 3,
   loudAngerNeighbor: 1,
+  hearMaxDist: 11, // além de cômodo vizinho, precisa estar a menos disso (m) para o fantasma ouvir
+  appearSecs: 3.5, // quanto tempo dura uma aparição
 
   // Caçada
   huntMinRaiva: 70,
@@ -46,6 +49,7 @@ export const BAL = {
     jogar_objeto: 15,
     sussurrar: 20,
     tocar_temperatura: 25,
+    aparecer: 45,
     iniciar_cacada: 0,
     nada: 0,
   },
@@ -55,4 +59,8 @@ export const BAL = {
   tempGhostRoom: 13,
   tempCold: 2,
   tempRecoverSecs: 60,
+
+  // Relâmpagos (cosméticos, sincronizados pelo host)
+  lightningMinSecs: 35,
+  lightningMaxSecs: 100,
 };

@@ -1,7 +1,8 @@
-import { ROOM_LABELS, CAUSES } from '../../shared/game-defs.js';
+import { ROOM_LABELS, CAUSES, ADJACENCY } from '../../shared/game-defs.js';
 
 const cut = (s, n = 200) => String(s ?? '').replace(/\s+/g, ' ').slice(0, n);
-const room = (r) => ROOM_LABELS[r] || cut(r, 20);
+// Mostra o rótulo e o id (o id é o que o fantasma usa como alvo das ações).
+const room = (r) => (r === 'fora' ? ROOM_LABELS.fora : ROOM_LABELS[r] ? `${ROOM_LABELS[r]} [${r}]` : cut(r, 20));
 
 // Bloco fixo durante a partida (fica em cache junto com o prompt do fantasma).
 export function formatFicha(f) {
@@ -34,6 +35,8 @@ export function formatTurno(body) {
   out.push('');
   out.push('ESTADO DO JOGO');
   out.push(`- Você está em: ${room(e.comodo_fantasma)}`);
+  const viz = ADJACENCY[e.comodo_fantasma];
+  if (viz) out.push(`- Cômodos vizinhos: ${viz.map(room).join(', ')}`);
   out.push(`- Sua raiva: ${clampInt(e.raiva, 0, 100)}/100`);
   out.push(`- Sanidade média dos vivos: ${clampInt(e.sanidade_media, 0, 100)}/100`);
   out.push(`- Minutos de partida: ${Math.floor((Number(e.tempo_partida_s) || 0) / 60)}`);
@@ -56,7 +59,7 @@ export function formatTurno(body) {
     else {
       bits.push(j.comodo === 'fora' ? 'na van, fora da casa' : `em ${room(j.comodo)}`);
       bits.push(`sanidade ${clampInt(j.sanidade, 0, 100)}`);
-      if (j.escondido) bits.push('escondido no armário');
+      if (j.escondido) bits.push('escondido num armário');
       bits.push(j.lanterna ? 'lanterna ligada' : 'lanterna desligada');
       bits.push(j.ouve ? 'perto de você' : 'longe de você');
     }

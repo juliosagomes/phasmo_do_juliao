@@ -32,6 +32,27 @@ export function mockFicha() {
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
+// Próximo cômodo no caminho mais curto de a até b (busca em largura na vizinhança).
+function nextStep(a, b) {
+  if (a === b) return b;
+  const prev = { [a]: null };
+  const queue = [a];
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const n of ADJACENCY[cur] || []) {
+      if (n in prev) continue;
+      prev[n] = cur;
+      if (n === b) {
+        let step = n;
+        while (prev[step] !== a) step = prev[step];
+        return step;
+      }
+      queue.push(n);
+    }
+  }
+  return a;
+}
+
 export function mockThink(body) {
   const e = body.estado || {};
   const ficha = body.ficha || FICHAS[0];
@@ -59,7 +80,8 @@ export function mockThink(body) {
       r.pensamento += 'falaram da minha morte';
     } else {
       r.fala = pick([null, ultima.quem, 'Estou aqui.', 'Mais perto.']);
-      if (Math.random() < 0.5) r.acoes.push({ tipo: 'piscar_lanterna', alvo: ultima.quem });
+      if (Math.random() < 0.25) r.acoes.push({ tipo: 'aparecer', alvo: null });
+      else if (Math.random() < 0.5) r.acoes.push({ tipo: 'piscar_lanterna', alvo: ultima.quem });
       r.pensamento += 'alguém falou comigo';
     }
   } else {
@@ -70,7 +92,7 @@ export function mockThink(body) {
       r.pensamento += 'estou furioso';
     } else if (vivos.length && Math.random() < 0.6) {
       const alvo = pick(vivos);
-      const destino = alvo.comodo === aqui || ADJACENCY[aqui].includes(alvo.comodo) ? alvo.comodo : 'corredor';
+      const destino = ROOMS.includes(alvo.comodo) ? nextStep(aqui, alvo.comodo) : aqui;
       r.acoes.push({ tipo: 'mover', alvo: destino });
       r.acoes.push(pick([
         { tipo: 'apagar_luz', alvo: destino },

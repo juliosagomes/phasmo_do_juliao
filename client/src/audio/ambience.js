@@ -156,6 +156,41 @@ const SOUNDS = {
   buzz(d, t) {
     tone(d, t, 0.35, { type: 'sawtooth', f0: 120, peak: 0.08 });
   },
+  step(d, t) {
+    noise(d, t, 0.12, { freq: 380 + Math.random() * 120, peak: 0.22, decay: 0.09 });
+    tone(d, t, 0.07, { f0: 95, f1: 60, peak: 0.12 });
+  },
+  ghoststep(d, t) {
+    noise(d, t, 0.3, { freq: 160, peak: 0.8, decay: 0.25 });
+    tone(d, t, 0.25, { f0: 58, f1: 32, peak: 0.7 });
+  },
+  tick(d, t) {
+    tone(d, t, 0.025, { type: 'square', f0: 2400, peak: 0.05 });
+    noise(d, t, 0.03, { type: 'bandpass', freq: 3500, q: 6, peak: 0.12, decay: 0.025 });
+  },
+  creak(d, t) {
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(90, t);
+    o.frequency.linearRampToValueAtTime(140, t + 0.5);
+    o.frequency.linearRampToValueAtTime(70, t + 1.1);
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = 700;
+    f.Q.value = 6;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(0.25, t + 0.15);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+    o.connect(f).connect(env).connect(d);
+    o.start(t);
+    o.stop(t + 1.25);
+  },
+  thunder(d, t) {
+    noise(d, t, 0.25, { type: 'highpass', freq: 1500, peak: 0.25, decay: 0.2 });
+    noise(d, t + 0.05, 4.5, { freq: 140, q: 0.5, attack: 0.25, peak: 1.0, decay: 4.2 });
+    noise(d, t + 0.4, 3.0, { freq: 70, q: 0.7, attack: 0.4, peak: 0.8, decay: 2.8 });
+  },
   sting(d, t) {
     // acorde dissonante para sustos
     for (const f of [92, 97.5, 184, 261]) tone(d, t, 2.2, { type: 'sawtooth', f0: f, f1: f * 0.97, peak: 0.07, attack: 0.02 });
@@ -249,6 +284,33 @@ export function setWhisperLayer(on, vol = 1) {
   }
   if (!whisperLayer) return;
   whisperLayer.g.gain.setTargetAtTime(on ? 0.12 * vol : 0, ctx.currentTime, on ? 0.08 : 0.4);
+}
+
+// Chuva contínua: mais alta e aguda do lado de fora, abafada dentro da casa.
+let rain = null;
+export function startRain() {
+  if (!ctx || rain) return;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 400;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 6000;
+  const g = ctx.createGain();
+  g.gain.value = 0;
+  src.connect(hp).connect(lp).connect(g).connect(master);
+  src.start();
+  rain = { g, lp };
+}
+
+export function setRain(outside) {
+  if (!rain) return;
+  const t = ctx.currentTime;
+  rain.g.gain.setTargetAtTime(outside ? 0.11 : 0.045, t, 0.6);
+  rain.lp.frequency.setTargetAtTime(outside ? 6000 : 900, t, 0.6);
 }
 
 export function setHeartbeat(on) {

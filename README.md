@@ -9,9 +9,12 @@ Endereço publicado: https://phasmo-do-juliao.juliosagomes.workers.dev
 - Use Chrome ou Edge (o reconhecimento de fala não funciona no Firefox) e fone de ouvido.
 - Um jogador cria a sala e passa o código de 4 letras. Os outros entram com o código.
 - Conversem entre vocês pelo Discord. O jogo só escuta o microfone para o fantasma.
-- O fantasma ouve quem está no mesmo cômodo que ele ou num cômodo vizinho. O corredor é vizinho de todos.
+- A casa é antiga, de um andar, com nove cômodos: quarto do casal, quarto das crianças, banheiro e escritório de um lado do corredor; hall de entrada, sala de estar, sala de jantar e cozinha do outro. Lá fora ficam a varanda, o quintal com o poço e a van. A tecla Tab abre a planta da casa.
+- O fantasma ouve quem está no mesmo cômodo que ele ou num cômodo vizinho, desde que não esteja longe demais (11 m).
 - Gritar perto dele aumenta a raiva. Com raiva acima de 70, ou com a sanidade média do grupo abaixo de 40, ele pode caçar.
-- Na caçada ele aparece, as portas trancam e ele persegue quem estiver mais perto. Quem for tocado morre e vira espectador. Dá para se esconder no armário do quarto, mas falar alto lá dentro entrega você.
+- De vez em quando ele aparece por alguns segundos, perto de quem estiver no cômodo. Ver o fantasma derruba a sanidade.
+- Na caçada ele aparece, as portas trancam e ele persegue quem estiver mais perto. Quem for tocado morre e vira espectador. Dá para se esconder em três lugares: o guarda-roupa do quarto do casal, o armário do quarto das crianças e a despensa da cozinha. Falar alto lá dentro entrega você.
+- Sinais da casa: o relógio do hall para quando o fantasma está lá, e a cadeira de balanço da sala balança sozinha quando ele está na sala.
 - O termômetro no canto da tela ajuda a achar o fantasma: o cômodo onde ele está é mais frio.
 - Para vencer: nome e causa da morte certos no diário (tecla J) e pelo menos uma pessoa viva. Quando todos os vivos estiverem na van, alguém abre o diário e clica em "Encerrar investigação".
 
@@ -22,6 +25,7 @@ Endereço publicado: https://phasmo-do-juliao.juliosagomes.workers.dev
 | F | lanterna |
 | E | interruptor, porta, armário |
 | J | diário |
+| Tab | planta da casa |
 | T | digitar uma fala (em CAIXA ALTA conta como grito) |
 | M | microfone mudo |
 | F3 | painel de depuração |
@@ -190,13 +194,15 @@ Limites do Worker: 20 requisições por minuto por sala e corpo de até 16 KB.
 
 ```
 client/          site (Vite + three.js)
-  src/world/     casa, luzes, portas, silhueta do fantasma
-  src/player/    controles, lanterna, outros jogadores
+  src/world/     planta (rooms.js), casa, móveis, lado de fora, texturas, fantasma
+  src/player/    controles, lanterna, mão em primeira pessoa, bonecos dos jogadores
+  src/render/    pós-processamento (brilho, granulação, vinheta, distorção do medo)
+  public/textures/ texturas fotográficas
   src/net/       PeerJS: sala, host e convidados
   src/game/      host.js (regras da partida, só no host) e client.js (o que cada jogador vê)
   src/ghost/     brain.js (quando chamar a IA), engine.js (o que é aceito)
   src/audio/     fala, volume do microfone, voz do fantasma, sons
-  src/ui/        HUD, diário, painel F3
+  src/ui/        HUD, diário, planta (Tab), painel F3
 worker/          proxy para a IA (Claude ou Gemini); a chave fica aqui
   src/providers/ uma implementação por IA
   prompts/       prompts do fantasma e da ficha
@@ -204,3 +210,7 @@ shared/          definições usadas pelos dois lados (cômodos, ações, causas
 ```
 
 A voz do fantasma usa a síntese de voz do navegador. Há um esqueleto para trocar por um serviço de TTS que devolve áudio (`ExternalTtsVoice` em `client/src/audio/ghost-voice.js` e a rota `/ghost/tts` do Worker, que hoje responde 501).
+
+## Créditos
+
+As texturas fotográficas em `client/public/textures` são do [Poly Haven](https://polyhaven.com) (licença CC0), reduzidas para 512 px. Papéis de parede, tapetes, quadros, céu e o mostrador do relógio são desenhados pelo próprio jogo. Móveis, casa, bonecos e fantasma são montados com formas simples do three.js.

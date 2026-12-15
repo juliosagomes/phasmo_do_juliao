@@ -46,7 +46,7 @@ describe('motor do fantasma', () => {
   });
 
   it('ignora ação desconhecida, alvo inválido e resposta quebrada', () => {
-    const r = ev([{ tipo: 'explodir', alvo: 'sala' }, { tipo: 'mover', alvo: 'banheiro' }, null, 'lixo']);
+    const r = ev([{ tipo: 'explodir', alvo: 'sala' }, { tipo: 'mover', alvo: 'porão' }, null, 'lixo']);
     expect(r.accepted).toHaveLength(0);
     expect(r.rejected.map((x) => x.motivo)).toEqual(['ação desconhecida', 'cômodo inválido', 'ação desconhecida', 'ação desconhecida']);
     expect(evaluateResponse('{nao é json', ctx()).rejected[0].motivo).toBe('resposta inválida');
@@ -104,5 +104,33 @@ describe('motor do fantasma', () => {
 
   it('huntCheck explica o motivo', () => {
     expect(huntCheck(ctx()).motivo).toMatch(/raiva/);
+  });
+});
+
+describe('cômodos e aparição', () => {
+  it('entende o nome do cômodo de vários jeitos', async () => {
+    const { matchRoom } = await import('../src/ghost/engine.js');
+    expect(matchRoom('sala de jantar')).toBe('jantar');
+    expect(matchRoom('Sala de Estar')).toBe('sala');
+    expect(matchRoom('quarto das crianças')).toBe('quartinho');
+    expect(matchRoom('hall')).toBe('entrada');
+    expect(matchRoom('escritório')).toBe('escritorio');
+    expect(matchRoom('porão')).toBe(null);
+  });
+
+  it('aparecer funciona fora da caçada e respeita cooldown', () => {
+    const r = ev([{ tipo: 'aparecer' }]);
+    expect(r.accepted.map((a) => a.tipo)).toEqual(['aparecer']);
+    expect(r.accepted[0].room).toBe('quarto');
+    const cd = ev([{ tipo: 'aparecer' }], { cooldownUntil: { aparecer: 400 } });
+    expect(cd.accepted).toHaveLength(0);
+    const hunt = ev([{ tipo: 'aparecer' }], { hunting: true });
+    expect(hunt.accepted).toHaveLength(0);
+  });
+
+  it('bater porta só em cômodo com porta', () => {
+    const r = ev([{ tipo: 'mover', alvo: 'jantar' }, { tipo: 'bater_porta', alvo: 'jantar' }], { slamRooms: ['quarto', 'corredor'] });
+    expect(r.accepted.map((a) => a.tipo)).toEqual(['mover']);
+    expect(r.rejected[0].motivo).toMatch(/porta/);
   });
 });

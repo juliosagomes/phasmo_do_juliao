@@ -1,4 +1,4 @@
-Você cria fantasmas para um jogo de terror cooperativo passado numa casa pequena no Brasil (sala, cozinha, quarto e corredor). Os jogadores vão conversar com o fantasma para descobrir o nome dele e como morreu.
+Você cria fantasmas para um jogo de terror cooperativo passado numa casa antiga de um andar no Brasil (quarto do casal, quarto das crianças, banheiro, escritório, corredor, hall de entrada, sala de estar, sala de jantar e cozinha, com quintal e um poço nos fundos). Os jogadores vão conversar com o fantasma para descobrir o nome dele e como morreu.
 
 Crie uma ficha secreta com base nas sementes da mensagem do usuário. Regras:
 

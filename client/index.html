@@ -41,12 +41,18 @@
       <div id="hud-room"></div>
       <div id="hud-sanity"><span>Sanidade</span><div class="bar"><div id="sanity-fill"></div></div><b id="sanity-num">100</b></div>
       <div id="crosshair"></div>
+      <div id="stamina"><div id="stamina-fill"></div></div>
       <div id="hint"></div>
       <div id="subtitle"></div>
       <div id="my-line"></div>
       <div id="mic"><span id="mic-state">mic</span><div class="bar"><div id="mic-fill"></div></div><small>T digitar · M mudo</small></div>
       <div id="toasts"></div>
       <input id="type-box" maxlength="200" placeholder="Fale com o fantasma (Enter envia, Esc cancela). CAIXA ALTA = grito" hidden />
+    </section>
+
+    <section id="map" hidden>
+      <canvas id="map-canvas"></canvas>
+      <p class="note">Planta da casa · Tab fecha</p>
     </section>
 
     <div id="vignette"></div>
@@ -61,10 +67,11 @@
         <ul class="keys">
           <li><b>WASD</b> andar · <b>Shift</b> correr · <b>mouse</b> olhar</li>
           <li><b>F</b> lanterna · <b>E</b> interruptor, porta, armário</li>
-          <li><b>J</b> diário · <b>T</b> digitar fala · <b>M</b> mudo</li>
+          <li><b>J</b> diário · <b>Tab</b> planta da casa</li>
+          <li><b>T</b> digitar fala · <b>M</b> mudo</li>
           <li><b>F3</b> painel de depuração</li>
         </ul>
-        <p class="note">Fale em voz alta perto do fantasma. Ele ouve quem está no mesmo cômodo ou no vizinho. Gritar deixa ele com raiva.</p>
+        <p class="note">Fale em voz alta perto do fantasma. Ele ouve quem está no mesmo cômodo ou num vizinho, se não estiver longe demais. Gritar deixa ele com raiva. Há três esconderijos: o guarda-roupa do casal, o armário das crianças e a despensa.</p>
       </div>
     </section>
 
