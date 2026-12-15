@@ -1,0 +1,6 @@
+# Copie este arquivo para .dev.vars (na mesma pasta) e coloque UMA das chaves (ou as duas).
+# O .dev.vars não vai para o git. Sem chave nenhuma, o Worker roda em modo de teste (fantasma falso).
+ANTHROPIC_API_KEY=
+GEMINI_API_KEY=
+# Com as duas chaves, escolha aqui qual usar: claude ou gemini
+# PROVIDER=gemini

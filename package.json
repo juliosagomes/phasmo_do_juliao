@@ -1,0 +1,23 @@
+{
+  "name": "phasmo-do-juliao",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "client",
+    "worker"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n worker,client -c magenta,cyan \"npm:dev:worker\" \"npm:dev:client\"",
+    "dev:client": "npm run dev -w client",
+    "dev:worker": "npm run dev -w worker",
+    "build": "npm run build -w client",
+    "test": "vitest run",
+    "deploy:worker": "npm run deploy -w worker",
+    "deploy:client": "npm run deploy -w client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "vitest": "^5.1.2"
+  }
+}
