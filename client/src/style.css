@@ -25,6 +25,10 @@ button:disabled { opacity: 0.4; cursor: default; }
 .row button { white-space: nowrap; }
 .note { font-size: 13px; color: #7f705c; }
 .error { color: #d46a5a; min-height: 1em; }
+#lobby-mobile p { line-height: 1.45; }
+#lobby-mobile .warn { font-size: 19px; color: #e9b98a; margin: 0 0 8px; }
+button.link { display: block; margin: 14px auto 0; padding: 6px; background: none; border: 0; color: #8f7f68; text-decoration: underline; font-size: 14px; }
+button.link:hover { background: none; color: #c9b89a; }
 .code { font-size: 54px; letter-spacing: 12px; text-align: center; color: #f0e0c0; margin: 6px 0 14px; font-family: monospace; }
 #player-list { padding-left: 18px; }
 .keys { padding-left: 18px; line-height: 1.8; }

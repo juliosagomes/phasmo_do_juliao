@@ -10,7 +10,36 @@ const $ = (id) => document.getElementById(id);
 const nameIn = $('in-name');
 const codeIn = $('in-code');
 const errEl = $('lobby-error');
-const backdrop = createLobbyBackdrop();
+
+// Celular e tablet: o jogo usa teclado, mouse e pointer lock, então avisa para abrir no computador.
+function isMobile() {
+  if (navigator.userAgentData?.mobile) return true;
+  const ua = navigator.userAgent;
+  if (/Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua)) return true;
+  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return true; // iPad se apresenta como Mac
+  return matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+}
+const mobile = isMobile();
+// No celular a casa 3D do fundo pesa à toa: fica só o fundo escuro.
+let backdrop = mobile ? null : createLobbyBackdrop();
+if (mobile) {
+  $('lobby-home').hidden = true;
+  $('lobby-mobile').hidden = false;
+  $('btn-copy-link').onclick = async () => {
+    const b = $('btn-copy-link');
+    try {
+      await navigator.clipboard.writeText(location.href);
+      b.textContent = 'Link copiado';
+    } catch {
+      if (navigator.share) navigator.share({ title: document.title, url: location.href }).catch(() => {});
+      else b.textContent = location.href;
+    }
+  };
+  $('btn-mobile-anyway').onclick = () => {
+    $('lobby-mobile').hidden = true;
+    $('lobby-home').hidden = false;
+  };
+}
 
 nameIn.value = localStorage.getItem('phasmo-nome') || '';
 codeIn.addEventListener('input', () => (codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z]/g, '')));
@@ -46,7 +75,8 @@ function renderPlayers(list) {
 
 function startGame(net, roster, name, host, look) {
   $('lobby').hidden = true;
-  backdrop.dispose();
+  backdrop?.dispose();
+  backdrop = null;
   window.game = new ClientGame({ net, roster, myName: name, host, look });
 }
 
